@@ -7,6 +7,7 @@ const DOC_URL_OVERRIDES: Record<string, string> = {
     Adb: 'https://script.deeke.cn/adb/method.html',
     Assist: 'https://doc.deeke.cn/base/assist/assist.html',
     AssistObject: 'https://doc.deeke.cn/base/assist/assist.html',
+    Images: 'https://doc.deeke.cn/advance/photoAndColor.html',
 };
 
 function buildDocUrl(globalName: string): string {
