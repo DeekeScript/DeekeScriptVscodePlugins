@@ -4027,6 +4027,19 @@ interface Images {
      */
     capture(): string;
     /**
+     * 通过无障碍截取当前屏幕，默认最多等待 3 秒。需要先开启无障碍，且系统为 Android 11 及以上。不需要录屏权限。
+     * @returns {string} 截图文件路径，失败返回 null
+     * @see {@link https://script.deeke.cn/photoAndColor/images.html#screenshot DeekeScript Pro 文档}
+     */
+    screenshot(): string;
+    /**
+     * 通过无障碍截取当前屏幕。需要先开启无障碍。
+     * @param {number} timeoutMs 等待超时（毫秒）
+     * @returns {string} 截图文件路径，失败返回 null
+     * @see {@link https://script.deeke.cn/photoAndColor/images.html#screenshot-timeoutms DeekeScript Pro 文档}
+     */
+    screenshot(timeoutMs: number): string;
+    /**
      * 后置摄像头静默拍照，需 CAMERA（Access.hasCameraPermission / requestCameraPermission）
      * @param {string} path path（可选）
      * @returns {string} string
@@ -5905,7 +5918,7 @@ declare var Threads: Threads;
  */
 interface Assist {
     /**
-     * 数字助理服务是否已绑定
+     * 数字助理是否可用：仍是默认数字助理且服务已绑定
      * @returns {boolean} boolean
      * @see {@link https://script.deeke.cn/base/assist/assist.html#isavailable DeekeScript Pro 文档}
      */
@@ -5915,6 +5928,19 @@ interface Assist {
      * @see {@link https://script.deeke.cn/base/assist/assist.html#opensetting DeekeScript Pro 文档}
      */
     openSetting(): void;
+    /**
+     * 通过数字助理截取当前前台界面，默认最多等待 3 秒。不需要录屏权限。
+     * @returns {string} 截图文件路径，失败返回 null
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#screenshot DeekeScript Pro 文档}
+     */
+    screenshot(): string;
+    /**
+     * 通过数字助理截取当前前台界面
+     * @param {number} timeoutMs 等待超时（毫秒）
+     * @returns {string} 截图文件路径，失败返回 null
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#screenshot-timeoutms DeekeScript Pro 文档}
+     */
+    screenshot(timeoutMs: number): string;
     /**
      * 拉取一次当前界面结构，默认最多等待 3 秒
      * @returns {boolean} 是否成功拿到最新结构

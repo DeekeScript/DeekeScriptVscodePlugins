@@ -320,6 +320,13 @@ export function generateDtsContent(): string {
                 if (def.funcParams.length > 0) {
                     appendJSDocLines(lines, buildFunctionJSDoc(def, name), '');
                     lines.push(`declare function ${name}(${def.funcParams.map(buildDtsParamSig).join(', ')}): ${def.funcReturns};`);
+                    if (def.staticMethods && def.staticMethods.length > 0) {
+                        lines.push(`declare namespace ${name} {`);
+                        for (const m of def.staticMethods) {
+                            writeMethod(lines, name, m, '    ');
+                        }
+                        lines.push('}');
+                    }
                     appendJSDocLines(lines, buildGlobalJSDoc(def, name), '');
                     lines.push(`interface ${name} {`);
                     for (const m of def.methods) {

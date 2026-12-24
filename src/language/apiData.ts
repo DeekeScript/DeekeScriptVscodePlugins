@@ -30,6 +30,7 @@ export interface GlobalDef {
     funcParams: ParamDef[];
     funcReturns: string;
     typeOnly?: boolean;
+    staticMethods?: MethodDef[];
 }
 
 export const apiData: Record<string, GlobalDef> = {
@@ -4316,6 +4317,21 @@ export const apiData: Record<string, GlobalDef> = {
                 returns: 'string',
             },
             {
+                name: 'screenshot',
+                description: '通过无障碍截取当前屏幕，默认最多等待 3 秒。需要先开启无障碍，且系统为 Android 11 及以上。不需要录屏权限。\n@returns 截图文件路径，失败返回 null',
+                params: [
+                ],
+                returns: 'string',
+            },
+            {
+                name: 'screenshot',
+                description: '通过无障碍截取当前屏幕。需要先开启无障碍。\n@param timeoutMs 等待超时（毫秒）\n@returns 截图文件路径，失败返回 null',
+                params: [
+                    { name: 'timeoutMs', type: 'number' },
+                ],
+                returns: 'string',
+            },
+            {
                 name: 'takePhoto',
                 description: '后置摄像头静默拍照，需 CAMERA（Access.hasCameraPermission / requestCameraPermission）',
                 params: [
@@ -6336,7 +6352,7 @@ export const apiData: Record<string, GlobalDef> = {
         methods: [
             {
                 name: 'isAvailable',
-                description: '数字助理服务是否已绑定',
+                description: '数字助理是否可用：仍是默认数字助理且服务已绑定',
                 params: [],
                 returns: 'boolean',
             },
@@ -6345,6 +6361,20 @@ export const apiData: Record<string, GlobalDef> = {
                 description: '打开系统「默认数字助理」设置页',
                 params: [],
                 returns: 'void',
+            },
+            {
+                name: 'screenshot',
+                description: '通过数字助理截取当前前台界面，默认最多等待 3 秒。不需要录屏权限。\n@returns 截图文件路径，失败返回 null',
+                params: [],
+                returns: 'string',
+            },
+            {
+                name: 'screenshot',
+                description: '通过数字助理截取当前前台界面\n@param timeoutMs 等待超时（毫秒）\n@returns 截图文件路径，失败返回 null',
+                params: [
+                    { name: 'timeoutMs', type: 'number' },
+                ],
+                returns: 'string',
             },
             {
                 name: 'refresh',
