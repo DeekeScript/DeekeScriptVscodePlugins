@@ -13,6 +13,17 @@ interface Access {
      */
     isAccessibilityServiceEnabled(): boolean;
     /**
+     * 本应用是否已被系统设为默认数字助理
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/access/access.html#isassistenabled DeekeScript Pro 文档}
+     */
+    isAssistEnabled(): boolean;
+    /**
+     * 打开系统「默认数字助理」设置页
+     * @see {@link https://script.deeke.cn/access/access.html#openassistsetting DeekeScript Pro 文档}
+     */
+    openAssistSetting(): void;
+    /**
      * 是否开启了悬浮窗权限
      * @returns {boolean} boolean
      * @see {@link https://script.deeke.cn/access/access.html#isfloatwindowsenabled DeekeScript Pro 文档}
@@ -267,6 +278,19 @@ interface Adb {
      */
     isSupported(): boolean;
     /**
+     * isSupported 别名
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/adb/method.html#supported DeekeScript Pro 文档}
+     */
+    supported(): boolean;
+    /**
+     * 探测当前连接是否接受该 feature 名。未连接或名为空时返回 false
+     * @param {string} feature feature
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/adb/method.html#supportsfeature-feature DeekeScript Pro 文档}
+     */
+    supportsFeature(feature: string): boolean;
+    /**
      * 连接与端口等状态摘要
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#status DeekeScript Pro 文档}
@@ -355,6 +379,12 @@ interface Adb {
      */
     openWirelessDebuggingSettings(): boolean;
     /**
+     * openWirelessDebuggingSettings 别名
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/adb/method.html#openwirelessdebugging DeekeScript Pro 文档}
+     */
+    openWirelessDebugging(): boolean;
+    /**
      * 确保本机 Adb 密钥与证书已生成
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#ensureidentity DeekeScript Pro 文档}
@@ -384,6 +414,12 @@ interface Adb {
      * @see {@link https://script.deeke.cn/adb/method.html#localipaddresses DeekeScript Pro 文档}
      */
     localIpAddresses(): string[];
+    /**
+     * localIpAddresses 别名
+     * @returns {string[]} string[]
+     * @see {@link https://script.deeke.cn/adb/method.html#localips DeekeScript Pro 文档}
+     */
+    localIps(): string[];
     /**
      * 推荐首次配对：只填 6 位码；也可传 {code, timeoutMs, pairPort, connectPort}。保持「使用配对码配对设备」弹窗。
      * @param {string | object} codeOrOptions codeOrOptions
@@ -478,6 +514,12 @@ interface Adb {
      */
     startDiscovery(): boolean;
     /**
+     * startDiscovery 别名
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/adb/method.html#discover DeekeScript Pro 文档}
+     */
+    discover(): boolean;
+    /**
      * 停止 mDNS 发现
      * @returns {boolean} boolean
      * @see {@link https://script.deeke.cn/adb/method.html#stopdiscovery DeekeScript Pro 文档}
@@ -561,6 +603,13 @@ interface Adb {
      */
     serviceBytes(destination: string, maxBytes?: number): object;
     /**
+     * 按目标名打开原始 Adb service。等同 service(destination)
+     * @param {string} destination destination
+     * @returns {object} object
+     * @see {@link https://script.deeke.cn/adb/method.html#open-destination DeekeScript Pro 文档}
+     */
+    open(destination: string): object;
+    /**
      * 推送本地文件到设备路径
      * @param {string} localPath localPath
      * @param {string} remotePath remotePath
@@ -576,6 +625,14 @@ interface Adb {
      * @see {@link https://script.deeke.cn/adb/method.html#pull-remotepath-localpath DeekeScript Pro 文档}
      */
     pull(remotePath: string, localPath: string): object;
+    /**
+     * 从设备拉取文件并写到本地路径。等同 pull
+     * @param {string} remotePath remotePath
+     * @param {string} localPath localPath
+     * @returns {object} object
+     * @see {@link https://script.deeke.cn/adb/method.html#pullandsave-remotepath-localpath DeekeScript Pro 文档}
+     */
+    pullAndSave(remotePath: string, localPath: string): object;
     /**
      * 安装 apk（可带额外 pm 参数）
      * @param {string} apkPath apkPath
@@ -655,7 +712,7 @@ interface Adb {
      */
     press(x: number, y: number, durationMs?: number): object;
     /**
-     * 发送按键（键值或名称）
+     * 发送按键。名字全集见文档「按键名」；其它键传 Android KeyEvent 数字码
      * @param {number | string} codeOrName codeOrName
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#keyevent-codeorname DeekeScript Pro 文档}
@@ -669,14 +726,14 @@ interface Adb {
      */
     key(codeOrName: number | string): object;
     /**
-     * 输入文字（input text）
+     * 向当前焦点输入文字。别名 type。纯 ASCII 走 input text（空格转 %s）；中文等非 ASCII 先 clipPut 再 CTRL+V（失败则 KEYCODE_PASTE）
      * @param {string} value value
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#text-value DeekeScript Pro 文档}
      */
     text(value: string): object;
     /**
-     * text 别名
+     * text 别名。纯 ASCII 走 input text；中文走剪贴板 + CTRL+V
      * @param {string} value value
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#type-value DeekeScript Pro 文档}
@@ -701,7 +758,7 @@ interface Adb {
      */
     recents(): object;
     /**
-     * 电源键
+     * 亮屏。点亮已经息屏的屏幕
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#power DeekeScript Pro 文档}
      */
@@ -743,13 +800,13 @@ interface Adb {
      */
     menu(): object;
     /**
-     * 唤醒
+     * 亮屏。点亮已经息屏的屏幕
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#wake DeekeScript Pro 文档}
      */
     wake(): object;
     /**
-     * 休眠
+     * 息屏。关掉屏幕
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#sleep DeekeScript Pro 文档}
      */
@@ -899,7 +956,7 @@ interface Adb {
      */
     settingsDelete(namespace: string, key: string): object;
     /**
-     * 写入剪贴板
+     * 写入系统剪贴板。Adb.text 对中文会自动 clipPut 再 CTRL+V；也可自行 clipPut 后粘贴
      * @param {string} text text
      * @returns {object} object
      * @see {@link https://script.deeke.cn/adb/method.html#clipput-text DeekeScript Pro 文档}
@@ -931,6 +988,26 @@ interface Adb {
      * @see {@link https://script.deeke.cn/adb/method.html#forward-hostport-targetport DeekeScript Pro 文档}
      */
     forward(hostPort: number, targetPort: number): object;
+    /**
+     * 取消指定本机端口到设备端口的转发
+     * @param {number} hostPort hostPort
+     * @param {number} targetPort targetPort
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/adb/method.html#removeforward-hostport-targetport DeekeScript Pro 文档}
+     */
+    removeForward(hostPort: number, targetPort: number): boolean;
+    /**
+     * 取消全部端口转发
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/adb/method.html#removeallforwards DeekeScript Pro 文档}
+     */
+    removeAllForwards(): boolean;
+    /**
+     * 当前端口转发列表
+     * @returns {string[]} string[]
+     * @see {@link https://script.deeke.cn/adb/method.html#listforwards DeekeScript Pro 文档}
+     */
+    listForwards(): string[];
     /**
      * 请求 adbd root（仅设备允许时）
      * @returns {object} object
@@ -1092,6 +1169,44 @@ interface App {
      * @see {@link https://script.deeke.cn/base/app/app.html#notifysuccess-title-content DeekeScript Pro 文档}
      */
     notifySuccess(title: string, content: string): void;
+    /**
+     * 在通知栏直接回复，并阻塞到用户提交或取消。不会把本应用拉回前台。取消、划掉或超时返回空字符串。没有通知权限时抛出异常。一次通知只有一个输入框。
+     * @param {string} title 标题
+     * @param {string} content 正文
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/app/app.html#notifyinput-title-content DeekeScript Pro 文档}
+     */
+    notifyInput(title: string, content: string): string;
+    /**
+     * 在通知栏直接回复，并阻塞到用户提交或取消。不会把本应用拉回前台。
+     * @param {string} title 标题
+     * @param {string} content 正文
+     * @param {string} hint 「输入」按钮里的提示
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/app/app.html#notifyinput-title-content-hint DeekeScript Pro 文档}
+     */
+    notifyInput(title: string, content: string, hint: string): string;
+    /**
+     * 通知发出后、开始等待之前调用 afterPosted（例如先跳到无线调试）。
+     * @param {string} title 标题
+     * @param {string} content 正文
+     * @param {string} hint 「输入」按钮里的提示
+     * @param {() => void} afterPosted 通知发出后的回调
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/app/app.html#notifyinput-title-content-hint-afterposted DeekeScript Pro 文档}
+     */
+    notifyInput(title: string, content: string, hint: string, afterPosted: () => void): string;
+    /**
+     * 在通知栏直接回复。timeoutMs 小于等于 0 表示一直等到回复或取消。
+     * @param {string} title 标题
+     * @param {string} content 正文
+     * @param {string} hint 「输入」按钮里的提示
+     * @param {number} timeoutMs 等待毫秒
+     * @param {() => void} afterPosted 通知发出后的回调
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/app/app.html#notifyinput-title-content-hint-timeoutms-afterposted DeekeScript Pro 文档}
+     */
+    notifyInput(title: string, content: string, hint: string, timeoutMs: number, afterPosted: () => void): string;
     /**
      * 通过包名，获取某个App的版本名称
      * @param {string} packageName 包名
@@ -3928,6 +4043,13 @@ interface Images {
      */
     getColor(imageFile: string, pixelX: number, pixelY: number): string;
     /**
+     * 把颜色字符串解析成 Rgba（字段 r、g、b、a）。支持 rgba()、rgb()、#RRGGBB、#AARRGGBB、RRGGBB
+     * @param {string} color color
+     * @returns {any} any
+     * @see {@link https://script.deeke.cn/photoAndColor/images.html#parsecolor-color DeekeScript Pro 文档}
+     */
+    parseColor(color: string): any;
+    /**
      * 取色，返回 #RRGGBB
      * @param {string} imageFile imageFile
      * @param {number} pixelX pixelX
@@ -5778,6 +5900,450 @@ interface Threads {
 declare var Threads: Threads;
 
 /**
+ * 数字助理选择器。结构只读，查找前需要先 Assist.refresh()
+ * @see {@link https://script.deeke.cn/base/assist/assist.html DeekeScript Pro 文档}
+ */
+interface Assist {
+    /**
+     * 数字助理服务是否已绑定
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#isavailable DeekeScript Pro 文档}
+     */
+    isAvailable(): boolean;
+    /**
+     * 打开系统「默认数字助理」设置页
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#opensetting DeekeScript Pro 文档}
+     */
+    openSetting(): void;
+    /**
+     * 拉取一次当前界面结构，默认最多等待 3 秒
+     * @returns {boolean} 是否成功拿到最新结构
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#refresh DeekeScript Pro 文档}
+     */
+    refresh(): boolean;
+    /**
+     * 拉取一次当前界面结构
+     * @param {number} timeoutMs 等待超时（毫秒）
+     * @returns {boolean} 是否成功拿到最新结构
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#refresh-timeoutms DeekeScript Pro 文档}
+     */
+    refresh(timeoutMs: number): boolean;
+    /**
+     * 最近一次成功刷新时的前台包名
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#currentpackage DeekeScript Pro 文档}
+     */
+    currentPackage(): string;
+    /**
+     * 最近一次成功刷新时的前台 Activity 类名
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#currentactivity DeekeScript Pro 文档}
+     */
+    currentActivity(): string;
+    /**
+     * @param {string} name 完整资源 ID
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#id-name DeekeScript Pro 文档}
+     */
+    id(name: string): Assist;
+    /**
+     * @param {string} name 资源 ID 包含的字符串
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#idcontains-name DeekeScript Pro 文档}
+     */
+    idContains(name: string): Assist;
+    /**
+     * @param {string} name 资源 ID 的 entry 部分
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#identry-name DeekeScript Pro 文档}
+     */
+    idEntry(name: string): Assist;
+    /**
+     * @param {string} name 资源 ID 的包名部分
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#packagename-name DeekeScript Pro 文档}
+     */
+    packageName(name: string): Assist;
+    /**
+     * @param {string} content 控件文本
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#text-content DeekeScript Pro 文档}
+     */
+    text(content: string): Assist;
+    /**
+     * @param {string} content 模糊匹配文本
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#textcontains-content DeekeScript Pro 文档}
+     */
+    textContains(content: string): Assist;
+    /**
+     * @param {string | RegExp} content 正则匹配文本
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#textmatches-content DeekeScript Pro 文档}
+     */
+    textMatches(content: string | RegExp): Assist;
+    /**
+     * @param {string} name 控件类名
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#classname-name DeekeScript Pro 文档}
+     */
+    className(name: string): Assist;
+    /**
+     * @param {string} content 控件描述
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#desc-content DeekeScript Pro 文档}
+     */
+    desc(content: string): Assist;
+    /**
+     * @param {string} content 模糊匹配描述
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#desccontains-content DeekeScript Pro 文档}
+     */
+    descContains(content: string): Assist;
+    /**
+     * @param {string | RegExp} content 正则匹配描述
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#descmatches-content DeekeScript Pro 文档}
+     */
+    descMatches(content: string | RegExp): Assist;
+    /**
+     * @param {string} content 提示文本
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#hint-content DeekeScript Pro 文档}
+     */
+    hint(content: string): Assist;
+    /**
+     * @param {string} content 模糊匹配提示文本
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#hintcontains-content DeekeScript Pro 文档}
+     */
+    hintContains(content: string): Assist;
+    /**
+     * @param {boolean} canClick 是否可以点击
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#clickable-canclick DeekeScript Pro 文档}
+     */
+    clickable(canClick: boolean): Assist;
+    /**
+     * @param {boolean} canLongClick 是否可以长按
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#longclickable-canlongclick DeekeScript Pro 文档}
+     */
+    longClickable(canLongClick: boolean): Assist;
+    /**
+     * @param {boolean} isEnabled 是否可以交互
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#enabled-isenabled DeekeScript Pro 文档}
+     */
+    enabled(isEnabled: boolean): Assist;
+    /**
+     * @param {boolean} canCheck 是否可以勾选
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#checkable-cancheck DeekeScript Pro 文档}
+     */
+    checkable(canCheck: boolean): Assist;
+    /**
+     * @param {boolean} isChecked 是否已勾选
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#checked-ischecked DeekeScript Pro 文档}
+     */
+    checked(isChecked: boolean): Assist;
+    /**
+     * @param {boolean} isSelected 是否已选择
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#selected-isselected DeekeScript Pro 文档}
+     */
+    selected(isSelected: boolean): Assist;
+    /**
+     * @param {boolean} canFocus 是否可以获取焦点
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#focusable-canfocus DeekeScript Pro 文档}
+     */
+    focusable(canFocus: boolean): Assist;
+    /**
+     * @param {boolean} isFocused 是否已获取焦点
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#focused-isfocused DeekeScript Pro 文档}
+     */
+    focused(isFocused: boolean): Assist;
+    /**
+     * @param {boolean} canEdit 是否可以编辑
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#editable-canedit DeekeScript Pro 文档}
+     */
+    editable(canEdit: boolean): Assist;
+    /**
+     * @param {boolean} isVisibleToUser 是否对用户可见
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#isvisibletouser-isvisibletouser DeekeScript Pro 文档}
+     */
+    isVisibleToUser(isVisibleToUser: boolean): Assist;
+    /**
+     * 四边完全相等
+     * @param {number} left 左边距
+     * @param {number} top 上边距
+     * @param {number} right 右边距
+     * @param {number} bottom 下边距
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#bounds-left-top-right-bottom DeekeScript Pro 文档}
+     */
+    bounds(left: number, top: number, right: number, bottom: number): Assist;
+    /**
+     * 节点范围完全落在给定矩形内
+     * @param {number} left 左边距
+     * @param {number} top 上边距
+     * @param {number} right 右边距
+     * @param {number} bottom 下边距
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#boundsinside-left-top-right-bottom DeekeScript Pro 文档}
+     */
+    boundsInside(left: number, top: number, right: number, bottom: number): Assist;
+    /**
+     * 读取最近一次刷新结果
+     * @returns {AssistObject[]} AssistObject[]
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#find DeekeScript Pro 文档}
+     */
+    find(): AssistObject[];
+    /**
+     * 读取最近一次刷新结果中的第一个匹配节点
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#findone DeekeScript Pro 文档}
+     */
+    findOne(): AssistObject;
+    /**
+     * 先刷新一次，再返回第一个匹配节点
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#findonce DeekeScript Pro 文档}
+     */
+    findOnce(): AssistObject;
+    /**
+     * 反复刷新并查找，默认最多等待 10 秒
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#waitfindone DeekeScript Pro 文档}
+     */
+    waitFindOne(): AssistObject;
+    /**
+     * 反复刷新并查找
+     * @param {number} timeoutMs 最长等待毫秒
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#waitfindone-timeoutms DeekeScript Pro 文档}
+     */
+    waitFindOne(timeoutMs: number): AssistObject;
+    /**
+     * 判断当前选择器是否能匹配到节点
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#exists DeekeScript Pro 文档}
+     */
+    exists(): boolean;
+    /**
+     * @param {Assist} assist 子查找条件
+     * @returns {AssistObject[]} AssistObject[]
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#findby-assist DeekeScript Pro 文档}
+     */
+    findBy(assist: Assist): AssistObject[];
+    /**
+     * @param {Assist} assist 子查找条件
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#findoneby-assist DeekeScript Pro 文档}
+     */
+    findOneBy(assist: Assist): AssistObject;
+    /**
+     * 返回一个条件为空的新选择器
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#selector DeekeScript Pro 文档}
+     */
+    selector(): Assist;
+}
+declare var Assist: Assist;
+
+/**
+ * 数字助理查找结果。只读，没有 click / setText
+ * @see {@link https://script.deeke.cn/base/assist/assist.html DeekeScript Pro 文档}
+ */
+interface AssistObject {
+    /**
+     * 节点文本
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#text DeekeScript Pro 文档}
+     */
+    text(): string;
+    /**
+     * 内容描述
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#desc DeekeScript Pro 文档}
+     */
+    desc(): string;
+    /**
+     * 提示文本
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#hint DeekeScript Pro 文档}
+     */
+    hint(): string;
+    /**
+     * 类名
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#classname DeekeScript Pro 文档}
+     */
+    className(): string;
+    /**
+     * 完整资源 ID
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#id DeekeScript Pro 文档}
+     */
+    id(): string;
+    /**
+     * 资源 ID 的 entry 部分
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#identry DeekeScript Pro 文档}
+     */
+    idEntry(): string;
+    /**
+     * 资源 ID 的包名部分
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#idpackage DeekeScript Pro 文档}
+     */
+    idPackage(): string;
+    /**
+     * 资源 ID 的包名部分
+     * @returns {string} string
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#packagename DeekeScript Pro 文档}
+     */
+    packageName(): string;
+    /**
+     * 输入类型
+     * @returns {number} number
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#getinputtype DeekeScript Pro 文档}
+     */
+    getInputType(): number;
+    /**
+     * 层级深度
+     * @returns {number} number
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#getdepth DeekeScript Pro 文档}
+     */
+    getDepth(): number;
+    /**
+     * 节点在屏幕中的位置
+     * @returns {Rect} Rect
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#bounds DeekeScript Pro 文档}
+     */
+    bounds(): Rect;
+    /**
+     * 节点中心横坐标
+     * @returns {number} number
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#centerx DeekeScript Pro 文档}
+     */
+    centerX(): number;
+    /**
+     * 节点中心纵坐标
+     * @returns {number} number
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#centery DeekeScript Pro 文档}
+     */
+    centerY(): number;
+    /**
+     * 子节点数量
+     * @returns {number} number
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#getchildcount DeekeScript Pro 文档}
+     */
+    getChildCount(): number;
+    /**
+     * 重新填充子节点列表后返回自身
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#children DeekeScript Pro 文档}
+     */
+    children(): AssistObject;
+    /**
+     * @param {number} index 子节点下标
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#getchildren-index DeekeScript Pro 文档}
+     */
+    getChildren(index: number): AssistObject;
+    /**
+     * 已填充的子节点数量
+     * @returns {number} number
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#length DeekeScript Pro 文档}
+     */
+    length(): number;
+    /**
+     * 父节点
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#parent DeekeScript Pro 文档}
+     */
+    parent(): AssistObject;
+    /**
+     * 是否可点击
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#isclickable DeekeScript Pro 文档}
+     */
+    isClickable(): boolean;
+    /**
+     * 是否可长按
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#islongclickable DeekeScript Pro 文档}
+     */
+    isLongClickable(): boolean;
+    /**
+     * 是否可勾选
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#ischeckable DeekeScript Pro 文档}
+     */
+    isCheckable(): boolean;
+    /**
+     * 是否已勾选
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#ischecked DeekeScript Pro 文档}
+     */
+    isChecked(): boolean;
+    /**
+     * 是否启用
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#isenabled DeekeScript Pro 文档}
+     */
+    isEnabled(): boolean;
+    /**
+     * 是否可编辑
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#iseditable DeekeScript Pro 文档}
+     */
+    isEditable(): boolean;
+    /**
+     * 是否已选择
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#isselected DeekeScript Pro 文档}
+     */
+    isSelected(): boolean;
+    /**
+     * 是否可聚焦
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#isfocusable DeekeScript Pro 文档}
+     */
+    isFocusable(): boolean;
+    /**
+     * 是否已聚焦
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#isfocused DeekeScript Pro 文档}
+     */
+    isFocused(): boolean;
+    /**
+     * 是否对用户可见
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#isvisibletouser DeekeScript Pro 文档}
+     */
+    isVisibleToUser(): boolean;
+    /**
+     * @param {Assist} assist 子查找条件
+     * @returns {AssistObject[]} AssistObject[]
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#find-assist DeekeScript Pro 文档}
+     */
+    find(assist: Assist): AssistObject[];
+    /**
+     * @param {Assist} assist 子查找条件
+     * @returns {AssistObject} AssistObject
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#findone-assist DeekeScript Pro 文档}
+     */
+    findOne(assist: Assist): AssistObject;
+}
+
+/**
  * @see {@link https://script.deeke.cn/base/uiObject/uiObject.html DeekeScript Pro 文档}
  */
 interface UiObject {
@@ -5985,11 +6551,29 @@ interface UiObject {
      */
     isFocused(): boolean;
     /**
-     * 判断控件是否可以滚动
+     * 判断控件是否标记为可滚动。具体能不能向前/向后滑看 canScrollForward() / canScrollBackward()
      * @returns {boolean} boolean
      * @see {@link https://script.deeke.cn/base/uiObject/uiObject.html#isscrollable DeekeScript Pro 文档}
      */
     isScrollable(): boolean;
+    /**
+     * 节点是否声明无障碍 ACTION_SCROLL_FORWARD。为 true 时再调 scrollForward() 更稳
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/uiObject/uiObject.html#canscrollforward DeekeScript Pro 文档}
+     */
+    canScrollForward(): boolean;
+    /**
+     * 节点是否声明无障碍 ACTION_SCROLL_BACKWARD。判断方式同 canScrollForward()
+     * @returns {boolean} boolean
+     * @see {@link https://script.deeke.cn/base/uiObject/uiObject.html#canscrollbackward DeekeScript Pro 文档}
+     */
+    canScrollBackward(): boolean;
+    /**
+     * 当前节点支持的无障碍动作名，如 ACTION_CLICK、ACTION_SCROLL_FORWARD。未识别 id 为 0x 加十六进制
+     * @returns {string[]} string[]
+     * @see {@link https://script.deeke.cn/base/uiObject/uiObject.html#actions DeekeScript Pro 文档}
+     */
+    actions(): string[];
     /**
      * 判断控件是否对用户可见
      * @returns {boolean} boolean
