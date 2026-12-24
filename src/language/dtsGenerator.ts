@@ -5,6 +5,8 @@ const DOC_BASE = 'https://doc.deeke.cn';
 /** 文档不在 /base/{slug}/{slug}.html 下的 API */
 const DOC_URL_OVERRIDES: Record<string, string> = {
     Adb: 'https://script.deeke.cn/adb/method.html',
+    Assist: 'https://doc.deeke.cn/base/assist/assist.html',
+    AssistObject: 'https://doc.deeke.cn/base/assist/assist.html',
 };
 
 function buildDocUrl(globalName: string): string {
