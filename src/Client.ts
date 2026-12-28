@@ -7,7 +7,7 @@ import { FileRunData, StopData, ProjectRunData, ClientConfig } from './types';
 import log from './unit/log';
 import setting from "./setting";
 import { isValidIPAddress, getRelativePath } from './utils';
-import { showConnectionProgress } from './utils/progress';
+import { ConnectionCancelledError, showConnectionProgress } from './utils/progress';
 
 export default class Client {
     private wsService: WebSocketService;
@@ -45,8 +45,19 @@ export default class Client {
     // 连接WebSocket
     async createSocket(): Promise<void> {
         try {
-            await showConnectionProgress(async () => {
-                await this.wsService.connect();
+            await showConnectionProgress(async (token) => {
+                const cancelSub = token.onCancellationRequested(() => {
+                    this.close();
+                });
+                try {
+                    await this.wsService.connect(token);
+                    if (token.isCancellationRequested) {
+                        this.close();
+                        throw new ConnectionCancelledError();
+                    }
+                } finally {
+                    cancelSub.dispose();
+                }
             });
         } catch (error) {
             //log.error(`连接失败：${error instanceof Error ? error.message : '未知错误'}`);

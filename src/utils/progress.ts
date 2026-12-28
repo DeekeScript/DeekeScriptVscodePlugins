@@ -1,6 +1,20 @@
 import * as vscode from 'vscode';
 import log from '../unit/log';
 
+export class ConnectionCancelledError extends Error {
+  readonly cancelled = true;
+
+  constructor() {
+    super('连接已取消');
+    this.name = 'ConnectionCancelledError';
+  }
+}
+
+export function isConnectionCancelled(error: unknown): boolean {
+  return error instanceof ConnectionCancelledError
+    || (error instanceof Error && error.name === 'ConnectionCancelledError');
+}
+
 // 简化的进度条工具
 export async function showProgress<T>(
   title: string,
@@ -71,13 +85,46 @@ export async function showFileSyncProgress(
   });
 }
 
-// 连接进度条
+// 连接进度条：Cancel 会真正中止连接，而不是只关掉提示
 export async function showConnectionProgress(
-  connectionTask: () => Promise<void>
+  connectionTask: (token: vscode.CancellationToken) => Promise<void>
 ): Promise<void> {
-  await showProgress('正在连接...', async (progress) => {
-    progress.report({ message: '正在建立连接...' });
-    await connectionTask();
-    progress.report({ message: '连接成功！', increment: 100 });
-  });
+  await vscode.window.withProgress(
+    {
+      title: '正在连接...',
+      cancellable: true,
+      location: vscode.ProgressLocation.Notification
+    },
+    async (progress, token) => {
+      progress.report({ message: '正在建立连接...' });
+
+      if (token.isCancellationRequested) {
+        throw new ConnectionCancelledError();
+      }
+
+      let cancelSub: vscode.Disposable | undefined;
+      const cancelled = new Promise<never>((_, reject) => {
+        cancelSub = token.onCancellationRequested(() => {
+          reject(new ConnectionCancelledError());
+        });
+      });
+      const taskPromise = connectionTask(token);
+
+      try {
+        await Promise.race([taskPromise, cancelled]);
+        if (token.isCancellationRequested) {
+          throw new ConnectionCancelledError();
+        }
+        progress.report({ message: '连接成功！', increment: 100 });
+      } catch (error) {
+        if (token.isCancellationRequested || isConnectionCancelled(error)) {
+          throw new ConnectionCancelledError();
+        }
+        throw error;
+      } finally {
+        cancelSub?.dispose();
+        void taskPromise.catch(() => undefined);
+      }
+    }
+  );
 } 

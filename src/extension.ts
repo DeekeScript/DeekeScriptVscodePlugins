@@ -6,6 +6,7 @@ import setting from './setting';
 import log, { LogLevel } from './unit/log';
 import { Workspace } from './Workspace';
 import { activateLanguageFeatures } from './language';
+import { isConnectionCancelled } from './utils/progress';
 
 export function activate(context: vscode.ExtensionContext) {
 	setting.init(context);//创建日志窗口， 设置extension变量
@@ -67,6 +68,12 @@ export function activate(context: vscode.ExtensionContext) {
 				await client.createSocket();
 				workspace.setClient(client);
 			} catch (error) {
+				if (isConnectionCancelled(error)) {
+					client?.close();
+					client = undefined;
+					log.showInfo('已取消连接');
+					return;
+				}
 				log.showError(`连接失败：${error instanceof Error ? error.message : '未知错误'}`);
 			}
 		});
