@@ -6,6 +6,7 @@ export interface DeviceDiscoveryOptions {
 	intervalMs: number;
 	shouldScan: () => boolean;
 	getLastKnownIp: () => string | undefined;
+	getSkipIps?: () => Iterable<string>;
 	onDevicesFound: (ips: string[]) => void | Promise<void>;
 }
 
@@ -63,7 +64,11 @@ export class DeviceDiscoveryService {
 				log.info(`192.168 网段扫描：${describeScanTargets()}（端口 ${this.options.port}）`);
 				this.loggedTargets = true;
 			}
-			const ips = await discoverDevices(this.options.port, this.options.getLastKnownIp());
+			const ips = await discoverDevices(
+				this.options.port,
+				this.options.getLastKnownIp(),
+				this.options.getSkipIps?.() ?? []
+			);
 			if (ips.length === 0 || !this.options.shouldScan()) {
 				return;
 			}

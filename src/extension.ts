@@ -8,6 +8,7 @@ import { Workspace } from './Workspace';
 import { activateLanguageFeatures } from './language';
 import { DeviceDiscoveryService } from './services/DeviceDiscoveryService';
 import { configManager } from './utils/config';
+import { isConnectionCancelled } from './utils/progress';
 
 export function activate(context: vscode.ExtensionContext) {
 	setting.init(context);//创建日志窗口， 设置extension变量
@@ -31,10 +32,30 @@ export function activate(context: vscode.ExtensionContext) {
 	const globalState = context.globalState;
 
 	const serverConfig = configManager.getServerConfig();
+	const failedAutoIps = new Map<string, number>();
+	const autoFailCooldownMs = 30000;
+	let autoDiscoveryStoppedByUser = false;
+
+	const getCoolingDownIps = (): string[] => {
+		const now = Date.now();
+		const cooling: string[] = [];
+		for (const [ip, failedAt] of failedAutoIps.entries()) {
+			if (now - failedAt < autoFailCooldownMs) {
+				cooling.push(ip);
+			} else {
+				failedAutoIps.delete(ip);
+			}
+		}
+		return cooling;
+	};
+
 	const discovery = new DeviceDiscoveryService({
 		port: serverConfig.port,
 		intervalMs: serverConfig.discoveryIntervalMs,
 		shouldScan: () => {
+			if (autoDiscoveryStoppedByUser) {
+				return false;
+			}
 			if (!setting.isProject()) {
 				return false;
 			}
@@ -47,10 +68,20 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 			return client.allowsAutoDiscovery();
 		},
-		getLastKnownIp: () => globalState.get('deekeScriptPro.ip'),
+		getLastKnownIp: () => {
+			const ip: string | undefined = globalState.get('deekeScriptPro.ip');
+			if (!ip || getCoolingDownIps().includes(ip)) {
+				return undefined;
+			}
+			return ip;
+		},
+		getSkipIps: () => getCoolingDownIps(),
 		onDevicesFound: async (ips) => {
+			if (autoDiscoveryStoppedByUser) {
+				return;
+			}
 			if (ips.length === 1) {
-				await connectToDevice(ips[0], { auto: true });
+				await connectToDevice(ips[0], { auto: true, silentFail: true });
 				return;
 			}
 			const pick = await vscode.window.showQuickPick(
@@ -58,12 +89,15 @@ export function activate(context: vscode.ExtensionContext) {
 				{ title: '发现多台设备，请选择要连接的手机', placeHolder: ips[0] }
 			);
 			if (pick) {
-				await connectToDevice(pick.label, { auto: true });
+				await connectToDevice(pick.label, { auto: true, silentFail: true });
 			}
 		}
 	});
 
 	const ensureDiscoveryRunning = () => {
+		if (autoDiscoveryStoppedByUser) {
+			return;
+		}
 		if (configManager.getServerConfig().discoveryEnabled) {
 			discovery.start();
 		}
@@ -91,7 +125,6 @@ export function activate(context: vscode.ExtensionContext) {
 		discovery.pause();
 		const newClient = new Client(ip);
 		try {
-			await globalState.update('deekeScriptPro.ip', ip);
 			await newClient.createSocket();
 			if (client) {
 				client.close();
@@ -99,6 +132,9 @@ export function activate(context: vscode.ExtensionContext) {
 			client = newClient;
 			workspace.setClient(client);
 			workspace.setStop(false);
+			autoDiscoveryStoppedByUser = false;
+			failedAutoIps.delete(ip);
+			await globalState.update('deekeScriptPro.ip', ip);
 			if (options.auto) {
 				log.showInfo(`局域网扫描连接成功：${ip}`);
 				log.info(`局域网扫描连接成功：${ip}`);
@@ -106,7 +142,20 @@ export function activate(context: vscode.ExtensionContext) {
 			return true;
 		} catch (error) {
 			newClient.close();
+			if (isConnectionCancelled(error)) {
+				if (options.auto) {
+					autoDiscoveryStoppedByUser = true;
+					discovery.stop();
+					log.showInfo('已取消自动连接。需要时请执行“连接手机”。');
+				} else {
+					log.showInfo('已取消连接');
+				}
+				return false;
+			}
 			const message = error instanceof Error ? error.message : '未知错误';
+			if (options.auto) {
+				failedAutoIps.set(ip, Date.now());
+			}
 			if (options.silentFail) {
 				log.info(`自动连接 ${ip} 失败（${message}），将继续扫描局域网`);
 			} else {
@@ -114,13 +163,18 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 			return false;
 		} finally {
-			discovery.resume();
+			if (!autoDiscoveryStoppedByUser) {
+				discovery.resume();
+			}
 		}
 	}
 
 	const syncAutoConnectWithProject = async () => {
 		if (!setting.isProject()) {
 			discovery.stop();
+			return;
+		}
+		if (autoDiscoveryStoppedByUser) {
 			return;
 		}
 		if (!configManager.getServerConfig().discoveryEnabled) {
@@ -180,6 +234,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 		input.onDidAccept(async () => {
 			const param: string = input.value.trim();
+			autoDiscoveryStoppedByUser = false;
 			if (!param) {
 				input.hide();
 				discovery.resume();
@@ -192,7 +247,9 @@ export function activate(context: vscode.ExtensionContext) {
 		});
 
 		input.onDidHide(() => {
-			discovery.resume();
+			if (!autoDiscoveryStoppedByUser) {
+				discovery.resume();
+			}
 		});
 	}));
 

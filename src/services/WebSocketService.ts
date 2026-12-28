@@ -1,6 +1,10 @@
 import { WebSocket, MessageEvent } from 'ws';
+import * as vscode from 'vscode';
 import { ConnectionState, WebSocketMessage, ErrorInfo, ServerResponse } from '../types';
 import log from '../unit/log';
+import { ConnectionCancelledError } from '../utils/progress';
+
+const CONNECT_TIMEOUT_MS = 8000;
 
 
 export class WebSocketService {
@@ -42,17 +46,18 @@ export class WebSocketService {
   }
 
   // 连接WebSocket
-  async connect(): Promise<void> {
+  async connect(token?: vscode.CancellationToken): Promise<void> {
     if (this.isConnected) {
       log.formatWarning('WebSocket已经连接，无需再次连接');
       return;
     }
 
+    this.isManualClose = false;
     this.connectionState = ConnectionState.CONNECTING;
     log.logConnectionStatus('connecting', `ws://${this.socketIp}:${this.socketPort}`);
 
     try {
-      await this.createConnection();
+      await this.createConnection(token);
       // 连接成功处理已在onopen事件中完成
     } catch (error) {
       this.connectionState = ConnectionState.DISCONNECTED;
@@ -61,36 +66,82 @@ export class WebSocketService {
     }
   }
 
-  private createConnection(): Promise<void> {
+  private createConnection(token?: vscode.CancellationToken): Promise<void> {
     return new Promise((resolve, reject) => {
+      let settled = false;
+      let opened = false;
+      let cancelSub: vscode.Disposable | undefined;
+      let connectTimer: NodeJS.Timeout | undefined;
+
+      const finish = (error?: Error) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cancelSub?.dispose();
+        if (connectTimer) {
+          clearTimeout(connectTimer);
+        }
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      };
+
+      if (token?.isCancellationRequested) {
+        finish(new ConnectionCancelledError());
+        return;
+      }
+
+      cancelSub = token?.onCancellationRequested(() => {
+        this.close();
+        finish(new ConnectionCancelledError());
+      });
+
+      connectTimer = setTimeout(() => {
+        this.abortSocket();
+        finish(new Error('连接超时'));
+      }, CONNECT_TIMEOUT_MS);
+
       try {
-        this.socket = new WebSocket(`ws://${this.socketIp}:${this.socketPort}`);
+        this.socket = new WebSocket(`ws://${this.socketIp}:${this.socketPort}`, {
+          handshakeTimeout: CONNECT_TIMEOUT_MS
+        });
 
         this.socket.onopen = () => {
+          opened = true;
           this.connectionState = ConnectionState.CONNECTED;
           this.retryOpen = true;
           this.hasConnectedOnce = true; // 标记曾经连接成功过
           this.currentRetryCount = 0; // 连接成功后重置重连计数器
           log.logConnectionStatus('connected');
-          resolve();
+          finish();
         };
 
         this.socket.onclose = () => {
           this.connectionState = ConnectionState.DISCONNECTED;
+          if (!opened) {
+            if (this.retryOpen && !this.isManualClose) {
+              this.scheduleReconnect();
+            }
+            finish(token?.isCancellationRequested ? new ConnectionCancelledError() : new Error('连接已关闭'));
+            return;
+          }
           if (this.retryOpen && !this.isManualClose) {
             this.scheduleReconnect();
           } else {
             log.logConnectionStatus('disconnected');
           }
-          resolve();
         };
 
         this.socket.onerror = (error) => {
-          if (!this.retryOpen) {
-            log.showError(`连接失败：${error.message}`);
-            //vscode.window.showErrorMessage('连接错误');
+          if (!opened) {
+            if (!this.retryOpen && !token?.isCancellationRequested) {
+              log.showError(`连接失败：${error.message}`);
+            }
+            finish(token?.isCancellationRequested ? new ConnectionCancelledError() : new Error(error.message));
           }
-          reject(error);
         };
 
         this.socket.onmessage = (event: MessageEvent) => {
@@ -100,14 +151,15 @@ export class WebSocketService {
         this.socket.on('unexpected-response', (_req, res) => {
           if (res.statusCode == 101) {
             log.showError(`连接失败（请关闭电脑的vpn代理，重启vscode；连接成功后，再开启vpn即可！）`);
+            finish(new Error('连接失败'));
             return;
           }
           log.showError(`连接失败，状态码: ${res.statusCode}`);
-          //vscode.window.showErrorMessage(`连接错误，状态码: ${res.statusCode}`);
+          finish(new Error(`连接失败，状态码: ${res.statusCode}`));
         });
 
       } catch (error) {
-        reject(error);
+        finish(error instanceof Error ? error : new Error('连接失败'));
       }
     });
   }
@@ -299,6 +351,13 @@ export class WebSocketService {
     });
   }
 
+  private abortSocket(): void {
+    if (this.socket) {
+      this.socket.close();
+      this.socket = undefined;
+    }
+  }
+
   // 关闭连接
   close(): void {
     this.isManualClose = true;
@@ -309,10 +368,7 @@ export class WebSocketService {
       this.reconnectTimer = null;
     }
 
-    if (this.socket) {
-      this.socket.close();
-      this.socket = undefined;
-    }
+    this.abortSocket();
 
     this.connectionState = ConnectionState.DISCONNECTED;
 

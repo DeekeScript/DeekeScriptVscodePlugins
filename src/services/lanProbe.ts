@@ -49,6 +49,10 @@ function shouldSkipAddress(ip: string): boolean {
 	return !is192168Address(ip);
 }
 
+function shouldSkipInterface(name: string): boolean {
+	return /vmware|virtualbox|vbox|hyper-v|vethernet|wsl|docker|tap-windows|vpn|bluetooth|npcap|loopback|pseudo|virtual/i.test(name);
+}
+
 function prefixLengthFromNetmask(netmask: string): number | null {
 	const mask = ipToInt(netmask);
 	if (mask === 0) {
@@ -106,8 +110,8 @@ export function getLocalLanNetworks(): LocalLanNetwork[] {
 	const networks: LocalLanNetwork[] = [];
 	const seen = new Set<string>();
 
-	for (const ifaces of Object.values(os.networkInterfaces())) {
-		if (!ifaces) {
+	for (const [name, ifaces] of Object.entries(os.networkInterfaces())) {
+		if (!ifaces || shouldSkipInterface(name)) {
 			continue;
 		}
 		for (const iface of ifaces) {
@@ -204,8 +208,9 @@ async function scanRange(scanStart: number, scanEnd: number, port: number, skipI
 }
 
 /** 扫描局域网内开放了指定端口的设备 */
-export async function discoverDevices(port: number, lastKnownIp?: string): Promise<string[]> {
-	if (lastKnownIp && !shouldSkipAddress(lastKnownIp) && (await probeHost(lastKnownIp, port))) {
+export async function discoverDevices(port: number, lastKnownIp?: string, skipIps: Iterable<string> = []): Promise<string[]> {
+	const skipped = new Set(skipIps);
+	if (lastKnownIp && !skipped.has(lastKnownIp) && !shouldSkipAddress(lastKnownIp) && (await probeHost(lastKnownIp, port))) {
 		return [lastKnownIp];
 	}
 
@@ -218,7 +223,9 @@ export async function discoverDevices(port: number, lastKnownIp?: string): Promi
 	for (const network of networks) {
 		const ips = await scanRange(network.scanStart, network.scanEnd, port, network.localAddress);
 		for (const ip of ips) {
-			found.add(ip);
+			if (!skipped.has(ip)) {
+				found.add(ip);
+			}
 		}
 	}
 
