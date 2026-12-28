@@ -6563,6 +6563,14 @@ export const apiData: Record<string, GlobalDef> = {
                 returns: 'Assist',
             },
             {
+                name: 'filter',
+                description: '@param filter 过滤控件，回调函数，返回true表示符合条件，返回false表示不符合条件',
+                params: [
+                    { name: 'filter', type: '(v: AssistObject) => boolean' },
+                ],
+                returns: 'Assist',
+            },
+            {
                 name: 'find',
                 description: '读取最近一次刷新结果',
                 params: [],
@@ -6576,7 +6584,7 @@ export const apiData: Record<string, GlobalDef> = {
             },
             {
                 name: 'findOnce',
-                description: '先刷新一次，再返回第一个匹配节点',
+                description: '返回第一个匹配节点，读取最近一次刷新结果',
                 params: [],
                 returns: 'AssistObject',
             },

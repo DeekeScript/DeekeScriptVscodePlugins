@@ -6125,6 +6125,12 @@ interface Assist {
      */
     boundsInside(left: number, top: number, right: number, bottom: number): Assist;
     /**
+     * @param {(v: AssistObject) => boolean} filter 过滤控件，回调函数，返回true表示符合条件，返回false表示不符合条件
+     * @returns {Assist} Assist
+     * @see {@link https://script.deeke.cn/base/assist/assist.html#filter-filter DeekeScript Pro 文档}
+     */
+    filter(filter: (v: AssistObject) => boolean): Assist;
+    /**
      * 读取最近一次刷新结果
      * @returns {AssistObject[]} AssistObject[]
      * @see {@link https://script.deeke.cn/base/assist/assist.html#find DeekeScript Pro 文档}
@@ -6137,7 +6143,7 @@ interface Assist {
      */
     findOne(): AssistObject;
     /**
-     * 先刷新一次，再返回第一个匹配节点
+     * 返回第一个匹配节点，读取最近一次刷新结果
      * @returns {AssistObject} AssistObject
      * @see {@link https://script.deeke.cn/base/assist/assist.html#findonce DeekeScript Pro 文档}
      */
